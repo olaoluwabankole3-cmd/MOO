@@ -82,6 +82,9 @@
   inset: calc(100% + 6px) auto auto 0;
   min-width: 220px;
   width: max-content;
+  max-height: calc(100dvh - var(--header, 72px) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .dropdown-links a, .store-menu > nav > a {
   display: block;

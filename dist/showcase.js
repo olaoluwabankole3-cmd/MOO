@@ -3,6 +3,7 @@ const chapters = [...sequence.querySelectorAll('.chapter')];
 const links = [...document.querySelectorAll('.chapter-nav a')];
 const stage = sequence.querySelector('.stage');
 const mobile = matchMedia('(max-width: 740px)');
+const compactLandscape = matchMedia('(min-width: 600px) and (max-height: 500px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const scenes = [
@@ -60,7 +61,7 @@ function render(time) {
   }
 
   const staticScene = reducedMotion.matches;
-  const smallScreen = mobile.matches;
+  const smallScreen = mobile.matches && !compactLandscape.matches;
   const from = scenes[staticScene ? selected : index];
   const to = scenes[staticScene ? selected : next];
   const progress = staticScene ? 0 : ease(clamp((relative - .07) / .84));
@@ -140,6 +141,7 @@ addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', measure);
 document.addEventListener('visibilitychange', queueRender);
 mobile.addEventListener('change', measure);
+compactLandscape.addEventListener('change', measure);
 reducedMotion.addEventListener('change', queueRender);
 measure();
 
