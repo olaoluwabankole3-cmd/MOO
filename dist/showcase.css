@@ -22,8 +22,10 @@ a:focus-visible {outline:2px solid var(--button); outline-offset:5px}
 .primary {color:white; background:var(--button)}
 .primary:hover {background:var(--deep); border-color:var(--deep)}
 .text-link {font-size:.94rem; font-weight:700; text-decoration:underline; text-underline-offset:4px}
-.sequence {position:relative; isolation:isolate; --x:74%; --y:50%; --panel:50%; --pane-alpha:1; --card-w:min(35vw,53vh,540px); --ratio:1.527; --rx:17deg; --ry:-24deg; --rz:-12deg; --light:48%; --sat-a:0; --sat-b:0; --ink-reveal:1; --sheet-reveal:0; --fold:0; --tone:0; --background:#e6f5f1}
-.stage {position:sticky; z-index:-1; top:var(--header); height:var(--chapter-height); margin-bottom:calc(-1 * var(--chapter-height)); pointer-events:none; overflow:hidden}
+.sequence {position:relative; isolation:isolate; display:grid; --x:74%; --y:50%; --panel:50%; --pane-alpha:1; --card-w:min(35vw,53vh,540px); --ratio:1.527; --rx:17deg; --ry:-24deg; --rz:-12deg; --light:48%; --sat-a:0; --sat-b:0; --ink-reveal:1; --sheet-reveal:0; --fold:0; --tone:0; --background:#e6f5f1}
+/* The stage spans the chapter track so its sticky range ends with the final scene. */
+.stage,.chapters {grid-area:1 / 1; min-width:0}
+.stage {position:sticky; align-self:start; z-index:-1; top:var(--header); height:var(--chapter-height); pointer-events:none; overflow:hidden}
 .scene-background {position:absolute; inset:0; background:var(--background); clip-path:inset(0 min(var(--panel),calc(100% - var(--panel))) 0 0); opacity:var(--pane-alpha)}
 .scene-background::after {content:""; position:absolute; inset:0; background:radial-gradient(ellipse at var(--x) 38%,#ffffffab,transparent 56%)}
 .scene-grid {position:absolute; inset:0; background:linear-gradient(90deg,transparent calc(50% - .5px),#122e1d16 50%,transparent calc(50% + .5px));}
