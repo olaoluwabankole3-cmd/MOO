@@ -359,7 +359,7 @@ export async function createPrintRenderer(stage) {
   function draw(state) {
     if (!width || !height) return;
     const { x, y, fraction, maxWidth, ratio, pitch, yaw, roll, light, card, note, flare, curl, postcard } = state;
-    const { envelopeArrival, flapOpening, invitationSlide, smallScreen } = state;
+    const { envelopeArrival, flapOpening, invitationSlide } = state;
     const pieceWidth = Math.min(width * fraction / 100, maxWidth);
     const pieceHeight = pieceWidth / ratio;
     const px = width * x / 100;
@@ -411,7 +411,7 @@ export async function createPrintRenderer(stage) {
     }
     if (envelopeArrival > 0) {
       context.globalAlpha = envelopeArrival;
-      const inviteHeight = Math.min(pieceHeight, height * (smallScreen ? .235 : .39));
+      const inviteHeight = Math.min(pieceHeight, height * .39);
       const inviteWidth = inviteHeight * ratio;
       const envelopeHeight = inviteHeight * envelopeHeightRatio;
       const envelopeY = py + inviteHeight * .34;

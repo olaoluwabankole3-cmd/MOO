@@ -2,15 +2,13 @@ const sequence = document.querySelector('.sequence');
 const chapters = [...sequence.querySelectorAll('.chapter')];
 const links = [...document.querySelectorAll('.chapter-nav a')];
 const stage = sequence.querySelector('.stage');
-const mobile = matchMedia('(max-width: 740px)');
-const compactLandscape = matchMedia('(min-width: 600px) and (max-height: 500px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const scenes = [
-  { x: 74, mobileX: 54, y: 49, mobileY: 25, width: 36, mobileWidth: 65, ratio: 84 / 55, pitch: 17, yaw: -25, roll: -13, light: 29, ink: 1, letter: 0, postcard: 0, notecard: 0, flap: 0, colour: '#e6f5f1' },
-  { x: 25, mobileX: 43, y: 48, mobileY: 25, width: 26, mobileWidth: 47, ratio: 0.76, pitch: 17, yaw: 22, roll: -11, light: 64, ink: 1, letter: 0, postcard: 1, notecard: 0, flap: 0, colour: '#ecefed' },
-  { x: 74, mobileX: 55, y: 46, mobileY: 25, width: 23, mobileWidth: 43, ratio: 0.72, pitch: 20, yaw: -22, roll: -10, light: 34, ink: 0, letter: 1, postcard: 0.32, notecard: 1, flap: 0, colour: '#e8f4ef' },
-  { x: 25, mobileX: 43, y: 45, mobileY: 26, width: 22, mobileWidth: 44, ratio: 0.78, pitch: 18, yaw: 21, roll: -12, light: 67, ink: 1, letter: 0, postcard: 1, notecard: 0, flap: 1, colour: '#fbe9eb' },
+  { x: 74, y: 49, width: 36, ratio: 84 / 55, pitch: 17, yaw: -25, roll: -13, light: 29, ink: 1, letter: 0, postcard: 0, notecard: 0, flap: 0, colour: '#e6f5f1' },
+  { x: 25, y: 48, width: 26, ratio: 0.76, pitch: 17, yaw: 22, roll: -11, light: 64, ink: 1, letter: 0, postcard: 1, notecard: 0, flap: 0, colour: '#ecefed' },
+  { x: 74, y: 46, width: 23, ratio: 0.72, pitch: 20, yaw: -22, roll: -10, light: 34, ink: 0, letter: 1, postcard: 0.32, notecard: 1, flap: 0, colour: '#e8f4ef' },
+  { x: 25, y: 45, width: 22, ratio: 0.78, pitch: 18, yaw: 21, roll: -12, light: 67, ink: 1, letter: 0, postcard: 1, notecard: 0, flap: 1, colour: '#fbe9eb' },
 ];
 
 const clamp = (n, min = 0, max = 1) => Math.min(max, Math.max(min, n));
@@ -61,7 +59,6 @@ function render(time) {
   }
 
   const staticScene = reducedMotion.matches;
-  const smallScreen = mobile.matches && !compactLandscape.matches;
   const from = scenes[staticScene ? selected : index];
   const to = scenes[staticScene ? selected : next];
   const progress = staticScene ? 0 : ease(clamp((relative - .07) / .84));
@@ -71,7 +68,7 @@ function render(time) {
   const drift = animateIntro ? Math.sin(introTime / 970) * 23 * (1 - ease(introTime / 4500)) : 0;
   const direction = index % 2 === 0 ? -1 : 1;
   const get = key => mix(from[key], to[key], progress);
-  const width = get(smallScreen ? 'mobileWidth' : 'width');
+  const width = get('width');
   const occasion = from.flap === 1 ? 1 : to.flap === 1 ? relative : 0;
   const envelopeArrival = ease(clamp((occasion - .62) / .115));
   const flapOpening = ease(clamp((occasion - .735) / .13));
@@ -82,9 +79,9 @@ function render(time) {
   const flyerInk = +(artwork === scenes[1]);
   const letterInk = artwork.letter;
 
-  css.setProperty('--x', `${get(smallScreen ? 'mobileX' : 'x')}%`);
-  css.setProperty('--y', `${get(smallScreen ? 'mobileY' : 'y') - turn * (smallScreen ? 4 : 8)}%`);
-  css.setProperty('--card-w', smallScreen ? `min(${width}vw,310px)` : `min(${width}vw,57vh,540px)`);
+  css.setProperty('--x', `${get('x')}%`);
+  css.setProperty('--y', `${get('y') - turn * 8}%`);
+  css.setProperty('--card-w', `min(${width}vw,57vh,540px)`);
   css.setProperty('--ratio', get('ratio'));
   css.setProperty('--rx', `${get('pitch') + turn * 13}deg`);
   css.setProperty('--ry', `${get('yaw') + direction * turn * 103 + drift}deg`);
@@ -107,10 +104,10 @@ function render(time) {
     const card = 1 - mix(staticScene ? +(selected !== 0) : +(index !== 0), +(next !== 0), progress);
     const reveal = staticScene ? 0 : Math.sin(Math.PI * ease(clamp((relative - .28) / .62)));
     printRenderer.draw({
-      x: get(smallScreen ? 'mobileX' : 'x'),
-      y: get(smallScreen ? 'mobileY' : 'y') - turn * (smallScreen ? 4 : 8),
+      x: get('x'),
+      y: get('y') - turn * 8,
       fraction: width,
-      maxWidth: smallScreen ? 310 : Math.min(innerHeight * .57, 540),
+      maxWidth: Math.min(innerHeight * .57, 540),
       ratio: get('ratio'),
       pitch: get('pitch') + turn * 13,
       yaw: get('yaw') + direction * turn * 103 + drift,
@@ -124,7 +121,6 @@ function render(time) {
       envelopeArrival,
       flapOpening,
       invitationSlide,
-      smallScreen,
       flare: next === 3 ? reveal : turn,
       curl: (1 - card) * .035 + reveal * (next === 1 ? .28 : .16),
     });
@@ -140,8 +136,6 @@ function queueRender() {
 addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', measure);
 document.addEventListener('visibilitychange', queueRender);
-mobile.addEventListener('change', measure);
-compactLandscape.addEventListener('change', measure);
 reducedMotion.addEventListener('change', queueRender);
 measure();
 
