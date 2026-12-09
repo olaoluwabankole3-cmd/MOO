@@ -1,4 +1,5 @@
-const size = 768;
+const size = 1024;
+const maxCanvasPixels = 4_600_000;
 const radians = degrees => degrees * Math.PI / 180;
 
 function texture(draw) {
@@ -28,9 +29,13 @@ function paperNoise(context, strength) {
 
 function navyCard(context, mask = false, back = false) {
   if (!mask) {
-    context.fillStyle = '#536784';
+    const stock = context.createLinearGradient(0, 0, 1, 1);
+    stock.addColorStop(0, '#596d8b');
+    stock.addColorStop(.49, '#536784');
+    stock.addColorStop(1, '#485a76');
+    context.fillStyle = stock;
     context.fillRect(0, 0, 1, 1);
-    paperNoise(context, .14);
+    paperNoise(context, .10);
   }
   context.strokeStyle = mask ? '#fff' : '#d9cfbf';
   context.lineWidth = .0048;
@@ -130,11 +135,15 @@ function pose(cx, cy, width, height, pitch, yaw, roll, depth = 0) {
   };
 }
 
-function polygon(context, points, fill, stroke) {
+function outlinePath(context, points) {
   context.beginPath();
   context.moveTo(points[0].x, points[0].y);
   for (const point of points.slice(1)) context.lineTo(point.x, point.y);
   context.closePath();
+}
+
+function polygon(context, points, fill, stroke) {
+  outlinePath(context, points);
   context.fillStyle = fill;
   context.fill();
   if (stroke) {
@@ -204,7 +213,12 @@ function sheet(context, image, transform, { curl = 0, thickness = 1, stockColour
       context.stroke();
     }
   });
-  polygon(context, front ? rim : base, stockColour);
+  const face = front ? rim : base;
+  polygon(context, face, stockColour);
+  // Overlapping mesh triangles hide internal seams. Clip them to the paper perimeter.
+  context.save();
+  outlinePath(context, face);
+  context.clip();
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       const sx = column / columns;
@@ -226,6 +240,7 @@ function sheet(context, image, transform, { curl = 0, thickness = 1, stockColour
       triangle(context, image, lowerLeft, upperRight, lowerRight, textureX, textureY, textureWidth, textureHeight, false);
     }
   }
+  context.restore();
 }
 
 function shadow(context, x, y, width, height, opacity, roll) {
@@ -247,13 +262,21 @@ const envelopeHeightRatio = 1.055;
 
 function drawEnvelope(context, transform, open, height, layer) {
   const point = transform.point;
+  const top = point(0, 0);
+  const bottom = point(1, 1);
+  const paper = context.createLinearGradient(top.x, top.y, bottom.x, bottom.y);
   const hinge = radians(168 * open);
   const flap = [point(0, 0), point(1, 0), point(.5, .64 * Math.cos(hinge), .64 * height * Math.sin(hinge))];
   if (layer === 'back') {
-    polygon(context, outline(point), '#dda88f', '#b9856d');
+    paper.addColorStop(0, '#ecc5af');
+    paper.addColorStop(1, '#c99177');
+    polygon(context, outline(point), paper, '#b9856d');
     if (open > .5) polygon(context, flap, '#f1c9b7', '#c99b85');
   } else {
-    polygon(context, [point(0, .09), point(.5, .49), point(1, .09), point(1, 1), point(0, 1)], '#edbfa9', '#c78f77');
+    paper.addColorStop(0, '#f7d5c4');
+    paper.addColorStop(.48, '#edbfa9');
+    paper.addColorStop(1, '#dca990');
+    polygon(context, [point(0, .09), point(.5, .49), point(1, .09), point(1, 1), point(0, 1)], paper, '#c78f77');
     if (open <= .5) polygon(context, flap, '#f5d0be', '#c99b85');
     for (const edge of [0, 1]) {
       context.beginPath();
@@ -314,9 +337,13 @@ export async function createPrintRenderer(stage) {
   function resize() {
     width = stage.clientWidth;
     height = stage.clientHeight;
-    scale = Math.min(devicePixelRatio || 1, 1.6);
-    canvas.width = Math.ceil(width * scale);
-    canvas.height = Math.ceil(height * scale);
+    const pixelLimit = Math.sqrt(maxCanvasPixels / Math.max(1, width * height));
+    scale = Math.max(1, Math.min(Math.max(devicePixelRatio || 1, 1.25), 2.5, pixelLimit));
+    const pixelWidth = Math.ceil(width * scale);
+    const pixelHeight = Math.ceil(height * scale);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    context.imageSmoothingQuality = 'high';
   }
 
   function lightInk(light, yaw, pitch, isBack, flyerAmount, letterAmount, invitationAmount, highlight) {
@@ -327,8 +354,10 @@ export async function createPrintRenderer(stage) {
       const gradient = foilContext.createLinearGradient((strip - .34) * size, 0, (strip + .29) * size, size * .19);
       gradient.addColorStop(0, '#bd896800');
       gradient.addColorStop(.31, '#e1bb8f14');
-      gradient.addColorStop(.52, '#fff1cd');
-      gradient.addColorStop(.64, '#fff9ea');
+      gradient.addColorStop(.44, '#f3d3a868');
+      gradient.addColorStop(.55, '#fff8e8fa');
+      gradient.addColorStop(.61, '#fbe5b6ec');
+      gradient.addColorStop(.71, '#dbb77a55');
       gradient.addColorStop(.84, '#e1bb8f1f');
       gradient.addColorStop(1, '#ae775800');
       foilContext.clearRect(0, 0, size, size);
@@ -340,12 +369,18 @@ export async function createPrintRenderer(stage) {
       faceContext.globalAlpha = highlight * (.58 + .42 * Math.abs(Math.cos(radians(yaw - 18))));
       faceContext.drawImage(foilBuffer, 0, 0);
     }
-    faceContext.globalAlpha = flyerAmount;
-    faceContext.drawImage(flyer, 0, 0, size, size);
-    faceContext.globalAlpha = letterAmount;
-    faceContext.drawImage(letter, 0, 0);
-    faceContext.globalAlpha = invitationAmount;
-    faceContext.drawImage(invitation, 0, 0, size, size);
+    if (flyerAmount) {
+      faceContext.globalAlpha = flyerAmount;
+      faceContext.drawImage(flyer, 0, 0, size, size);
+    }
+    if (letterAmount) {
+      faceContext.globalAlpha = letterAmount;
+      faceContext.drawImage(letter, 0, 0);
+    }
+    if (invitationAmount) {
+      faceContext.globalAlpha = invitationAmount;
+      faceContext.drawImage(invitation, 0, 0, size, size);
+    }
     faceContext.globalAlpha = 1;
     const glow = faceContext.createLinearGradient(0, 0, size, size * (1 + pitch / 90));
     glow.addColorStop(0, '#fffaf019');
