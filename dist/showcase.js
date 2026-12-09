@@ -1,6 +1,8 @@
 const sequence = document.querySelector('.sequence');
 const chapters = [...sequence.querySelectorAll('.chapter')];
-const links = [...document.querySelectorAll('.chapter-nav a')];
+const openingIntro = document.querySelector('.opening-intro');
+const chapterNav = document.querySelector('.chapter-nav');
+const links = [...chapterNav.querySelectorAll('a')];
 const stage = sequence.querySelector('.stage');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -44,7 +46,11 @@ function interpolateColour(a, b, amount) {
 
 function render(time) {
   frame = 0;
-  firstFrame ??= time;
+  const sequencePosition = Math.round(scrollY + headerHeight - sequenceTop);
+  const introCovered = sequencePosition >= 0;
+  openingIntro.inert = introCovered;
+  chapterNav.hidden = !introCovered;
+  if (introCovered) firstFrame ??= time;
   const position = Math.max(0, scrollY + headerHeight - sequenceTop);
   const startIndex = anchors.findLastIndex(anchor => anchor <= position);
   const index = clamp(startIndex, 0, scenes.length - 1);
@@ -63,8 +69,8 @@ function render(time) {
   const to = scenes[staticScene ? selected : next];
   const progress = staticScene ? 0 : ease(clamp((relative - .07) / .84));
   const turn = Math.sin(progress * Math.PI);
-  const introTime = time - firstFrame;
-  const animateIntro = !staticScene && index === 0 && relative < .07 && introTime < 4500;
+  const introTime = time - (firstFrame ?? time);
+  const animateIntro = introCovered && !staticScene && index === 0 && relative < .07 && introTime < 4500;
   const drift = animateIntro ? Math.sin(introTime / 970) * 23 * (1 - ease(introTime / 4500)) : 0;
   const direction = index % 2 === 0 ? -1 : 1;
   const get = key => mix(from[key], to[key], progress);
